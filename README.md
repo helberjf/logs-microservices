@@ -1,8 +1,15 @@
 # Logs Microservices
 
+![Node.js](https://img.shields.io/badge/Node.js-20%2B-5fa04e?logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-BullMQ-dc382d?logo=redis&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ed?logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 An asynchronous log ingestion and search service built with **Node.js, Express, BullMQ, Redis and PostgreSQL**. Applications submit structured events over HTTP, track processing by job ID, and query persisted logs by service, severity, trace or attributes.
 
-**Start here:** [Architecture](#architecture) · [Quick start](#quick-start) · [Try the API](#try-the-api) · [Engineering tradeoffs](#engineering-tradeoffs) · [Tests](#tests-and-quality) · [OpenAPI](docs/openapi.yaml)
+**Start here:** [Architecture](#architecture) · [Run it in 2 minutes](#run-it-in-2-minutes) · [Try the API](#try-the-api) · [Engineering tradeoffs](#engineering-tradeoffs) · [Tests](#tests-and-quality) · [OpenAPI](docs/openapi.yaml)
 
 ## At a glance
 
@@ -36,9 +43,9 @@ flowchart LR
 
 The API and worker are separate processes in one repository and share a database. This keeps the example understandable while making asynchronous coordination visible.
 
-## Quick start
+## Run it in 2 minutes
 
-**Requirements:** Docker with Compose. For local development and tests, use Node.js 20+ and npm.
+**Requirements:** Docker with Compose, and port 3000 free (Compose also publishes 5432 and 6379). For local development and tests, use Node.js 20+ and npm.
 
 ```bash
 git clone https://github.com/helberjf/logs-microservices.git
@@ -52,6 +59,18 @@ Compose starts PostgreSQL and Redis, runs migrations, then starts the API and wo
 curl http://localhost:3000/health/liveness
 curl http://localhost:3000/health/readiness
 ```
+
+Send a log, then search for it (the worker persists it within moments):
+
+```bash
+curl -X POST http://localhost:3000/v1/logs \
+  -H "Content-Type: application/json" \
+  -d '{"ts":"2026-11-04T12:00:00.000Z","service":"billing-api","env":"dev","level":"info","message":"payment approved","traceId":"trace-123"}'
+
+curl "http://localhost:3000/v1/logs?traceId=trace-123"
+```
+
+These commands use a POSIX shell; in Windows PowerShell, run them from Git Bash or use `Invoke-RestMethod`.
 
 Stop the stack with `docker compose down`; the PostgreSQL named volume is retained. The checked-in Compose configuration is a local development setup with example database credentials and no API key.
 
