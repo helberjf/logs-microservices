@@ -1,6 +1,6 @@
 import "dotenv/config";
-import { UnrecoverableError, Worker } from "bullmq";
-import { ingestLogSchema } from "../shared/schemas.js";
+import { UnrecoverableError, Worker, type Job } from "bullmq";
+import { ingestLogSchema, type IngestPayload } from "../shared/schemas.js";
 import { redis } from "../lib/redis.js";
 import { config, must } from "../lib/config.js";
 import { pool } from "../lib/db.js";
@@ -8,7 +8,9 @@ import { logger } from "../lib/logger.js";
 
 must("databaseUrl");
 
-export async function processIngestJob(job) {
+export async function processIngestJob(
+  job: Pick<Job<IngestPayload>, "id" | "data">,
+): Promise<{ ok: true }> {
   const jobId = job.id;
   await pool.query(
     "UPDATE ingest_jobs SET status = 'processing', error = NULL WHERE job_id = $1",
@@ -53,7 +55,11 @@ export async function processIngestJob(job) {
   return { ok: true };
 }
 
-export async function recordDeadLetter(job, err) {
+export async function recordDeadLetter(
+  // Dead letters can hold payloads that never passed validation.
+  job: { id?: string; name?: string; data?: unknown; attemptsMade?: number },
+  err: unknown,
+): Promise<void> {
   const message = err instanceof Error ? err.message : String(err);
   await pool.query(
     `
@@ -78,8 +84,8 @@ export async function recordDeadLetter(job, err) {
   );
 }
 
-export function createIngestWorker() {
-  const worker = new Worker(config.queueName, processIngestJob, {
+export function createIngestWorker(): Worker<IngestPayload> {
+  const worker = new Worker<IngestPayload>(config.queueName, processIngestJob, {
     connection: redis,
     concurrency: 10,
   });
@@ -113,7 +119,7 @@ export function createIngestWorker() {
 
 const worker = process.env.VITEST === "true" ? null : createIngestWorker();
 
-async function shutdown(signal) {
+async function shutdown(signal: NodeJS.Signals): Promise<void> {
   logger.info({ signal }, "worker shutting down...");
   await worker?.close();
   await pool.end();
