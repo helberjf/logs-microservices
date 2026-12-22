@@ -3,7 +3,11 @@ import { randomUUID } from "node:crypto";
 const baseUrl = process.env.API_BASE_URL ?? "http://localhost:3000";
 const timeoutMs = Number(process.env.E2E_TIMEOUT_MS ?? 15000);
 
-async function request(path, options = {}) {
+type Job = { status: string; error?: string };
+type IngestResponse = { jobIds: string[] };
+type SearchResponse = { items: unknown[] };
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers: {
@@ -13,17 +17,19 @@ async function request(path, options = {}) {
     },
   });
   const text = await res.text();
-  const body = text ? JSON.parse(text) : null;
+  const body = (text ? JSON.parse(text) : null) as T;
   if (!res.ok) {
-    throw new Error(`${options.method ?? "GET"} ${path} failed: ${res.status} ${text}`);
+    throw new Error(
+      `${options.method ?? "GET"} ${path} failed: ${res.status} ${text}`,
+    );
   }
   return body;
 }
 
-async function waitForProcessed(jobId) {
+async function waitForProcessed(jobId: string): Promise<Job> {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeoutMs) {
-    const job = await request(`/v1/logs/ingest/${jobId}`);
+    const job = await request<Job>(`/v1/logs/ingest/${jobId}`);
     if (job.status === "processed") return job;
     if (job.status === "failed") throw new Error(`job failed: ${job.error}`);
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -31,12 +37,12 @@ async function waitForProcessed(jobId) {
   throw new Error(`job ${jobId} was not processed within ${timeoutMs}ms`);
 }
 
-async function main() {
+async function main(): Promise<void> {
   const traceId = `trace-${randomUUID()}`;
   const dedupeKey = `e2e-${randomUUID()}`;
 
   await request("/health/readiness");
-  const ingest = await request("/v1/logs", {
+  const ingest = await request<IngestResponse>("/v1/logs", {
     method: "POST",
     body: JSON.stringify({
       ts: new Date().toISOString(),
@@ -50,9 +56,14 @@ async function main() {
     }),
   });
 
-  await waitForProcessed(ingest.jobIds[0]);
-  const search = await request(`/v1/logs?traceId=${encodeURIComponent(traceId)}`);
-  if (search.items.length === 0) throw new Error("search did not find smoke log");
+  const firstJobId = ingest.jobIds[0];
+  if (!firstJobId) throw new Error("ingest returned no job id");
+  await waitForProcessed(firstJobId);
+  const search = await request<SearchResponse>(
+    `/v1/logs?traceId=${encodeURIComponent(traceId)}`,
+  );
+  if (search.items.length === 0)
+    throw new Error("search did not find smoke log");
 
   const metricsRes = await fetch(`${baseUrl}/metrics`);
   if (!metricsRes.ok) throw new Error(`/metrics failed: ${metricsRes.status}`);
