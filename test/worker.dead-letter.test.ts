@@ -28,8 +28,8 @@ describe("worker dead-letter tracking", () => {
     );
 
     expect(mocks.query).toHaveBeenCalledOnce();
-    expect(mocks.query.mock.calls[0][0]).toContain("ingest_dead_letters");
-    expect(mocks.query.mock.calls[0][1]).toEqual([
+    expect(mocks.query.mock.calls[0]![0]).toContain("ingest_dead_letters");
+    expect(mocks.query.mock.calls[0]![1]).toEqual([
       "job-1",
       "logs-ingest-test",
       "ingest",

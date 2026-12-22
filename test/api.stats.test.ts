@@ -37,9 +37,9 @@ describe("stats", () => {
 
     expect(res.status).toBe(200);
     expect(mocks.query).toHaveBeenCalledTimes(2);
-    expect(mocks.query.mock.calls[1][0]).toContain("service = $3");
-    expect(mocks.query.mock.calls[1][0]).toContain("env = $4");
-    expect(mocks.query.mock.calls[1][1]).toEqual([
+    expect(mocks.query.mock.calls[1]![0]).toContain("service = $3");
+    expect(mocks.query.mock.calls[1]![0]).toContain("env = $4");
+    expect(mocks.query.mock.calls[1]![1]).toEqual([
       from,
       to,
       "api",
