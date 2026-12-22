@@ -4,17 +4,17 @@ Este guia complementa o README com uma visao pratica de operacao e manutencao.
 
 ## Componentes
 
-- `src/api/server.js`: cria a API REST com Express, registra middlewares, rotas e shutdown gracioso.
-- `src/api/routes/logs.js`: ingestao, status de job, busca e detalhe de log.
-- `src/api/routes/stats.js`: agregacoes por level e timeline.
-- `src/api/routes/health.js`: liveness e readiness.
-- `src/lib/metrics.js`: contadores em memoria e renderizacao Prometheus.
-- `src/worker/worker.js`: consumidor BullMQ que grava logs no PostgreSQL.
-- `src/shared/schemas.js`: contratos Zod usados pela API e pelo Worker.
+- `src/api/server.ts`: cria a API REST com Express, registra middlewares, rotas e shutdown gracioso.
+- `src/api/routes/logs.ts`: ingestao, status de job, busca e detalhe de log.
+- `src/api/routes/stats.ts`: agregacoes por level e timeline.
+- `src/api/routes/health.ts`: liveness e readiness.
+- `src/lib/metrics.ts`: contadores em memoria e renderizacao Prometheus.
+- `src/worker/worker.ts`: consumidor BullMQ que grava logs no PostgreSQL.
+- `src/shared/schemas.ts`: contratos Zod usados pela API e pelo Worker.
 - `src/lib/*`: configuracao, logger, conexoes de banco, Redis e fila.
 - `migrations/*`: schema e indices.
-- `scripts/migrate.js`: runner simples de migrations SQL.
-- `scripts/retention.js`: limpeza em lote de logs antigos.
+- `scripts/migrate.ts`: runner simples de migrations SQL.
+- `scripts/retention.ts`: limpeza em lote de logs antigos.
 - `scripts/e2e-smoke.js`: smoke test contra o stack completo.
 
 ## Fluxo de ingestao

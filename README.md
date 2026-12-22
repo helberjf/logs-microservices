@@ -1,13 +1,17 @@
 # Logs Microservices
 
-![Node.js](https://img.shields.io/badge/Node.js-20%2B-5fa04e?logo=nodedotjs&logoColor=white)
+[![CI](https://github.com/helberjf/logs-microservices/actions/workflows/ci.yml/badge.svg)](https://github.com/helberjf/logs-microservices/actions/workflows/ci.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22%2B-5fa04e?logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-BullMQ-dc382d?logo=redis&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ed?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-An asynchronous log ingestion and search service built with **Node.js, Express, BullMQ, Redis and PostgreSQL**. Applications submit structured events over HTTP, track processing by job ID, and query persisted logs by service, severity, trace or attributes.
+An asynchronous log ingestion and search service built with **TypeScript, Node.js, Express, BullMQ, Redis and PostgreSQL**. Applications submit structured events over HTTP, track processing by job ID, and query persisted logs by service, severity, trace or attributes.
+
+**Why "microservices":** the API and the worker are separate processes with separate scaling and failure modes, connected only through the queue and the database. They live in one repository and share one codebase because, at this scale, a second repository would add release overhead without changing the architecture.
 
 **Start here:** [Architecture](#architecture) · [Run it in 2 minutes](#run-it-in-2-minutes) · [Try the API](#try-the-api) · [Engineering tradeoffs](#engineering-tradeoffs) · [Tests](#tests-and-quality) · [OpenAPI](docs/openapi.yaml)
 
@@ -45,7 +49,7 @@ The API and worker are separate processes in one repository and share a database
 
 ## Run it in 2 minutes
 
-**Requirements:** Docker with Compose, and port 3000 free (Compose also publishes 5432 and 6379). For local development and tests, use Node.js 20+ and npm.
+**Requirements:** Docker with Compose, and port 3000 free (Compose also publishes 5432 and 6379). For local development and tests, use Node.js 22+ and npm.
 
 ```bash
 git clone https://github.com/helberjf/logs-microservices.git
@@ -178,7 +182,7 @@ Vitest and Supertest cover validation, search, metrics, ingestion deduplication,
 RUN_INTEGRATION=1 npm test
 ```
 
-For PowerShell, set `$env:RUN_INTEGRATION="1"` before `npm test`. The [CI workflow](.github/workflows/ci.yml) starts PostgreSQL/Redis, runs lint and migrations, and enables this integration path.
+For PowerShell, set `$env:RUN_INTEGRATION="1"` before `npm test`. The [CI workflow](.github/workflows/ci.yml) starts PostgreSQL/Redis, runs lint, typecheck, the TypeScript build and migrations, enables this integration path, and builds the Docker image.
 
 With the full Compose stack running:
 
@@ -186,7 +190,7 @@ With the full Compose stack running:
 npm run test:e2e
 ```
 
-The [smoke script](scripts/e2e-smoke.js) exercises the running API-to-worker path. Test source and CI configuration describe coverage; they do not constitute a load benchmark or a production availability guarantee.
+The [smoke script](scripts/e2e-smoke.ts) exercises the running API-to-worker path. Test source and CI configuration describe coverage; they do not constitute a load benchmark or a production availability guarantee.
 
 ## Configuration and operations
 
@@ -211,11 +215,11 @@ The full-stack Compose service settings are defined in [docker-compose.yml](dock
 
 A short review path through the implementation:
 
-1. [Validation schemas](src/shared/schemas.js) — accepted event shape and search parameters.
-2. [Ingestion and search routes](src/api/routes/logs.js) — deduplication, publication, parameterized queries and cursors.
-3. [Queue defaults](src/lib/queue.js) and [worker](src/worker/worker.js) — retries, persistence and failure handling.
+1. [Validation schemas](src/shared/schemas.ts) — accepted event shape and search parameters.
+2. [Ingestion and search routes](src/api/routes/logs.ts) — deduplication, publication, parameterized queries and cursors.
+3. [Queue defaults](src/lib/queue.ts) and [worker](src/worker/worker.ts) — retries, persistence and failure handling.
 4. [Database migrations](migrations) — tables, JSONB/full-text indexes and dedupe constraint.
-5. [Tests](test), [smoke script](scripts/e2e-smoke.js) and [OpenAPI](docs/openapi.yaml) — expected behavior and executable entry points.
+5. [Tests](test), [smoke script](scripts/e2e-smoke.ts) and [OpenAPI](docs/openapi.yaml) — expected behavior and executable entry points.
 
 Additional documentation: [operating guide](GUIDE.md).
 
