@@ -32,7 +32,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    command: ["node", "scripts/migrate.js"]
+    command: ["node", "dist/scripts/migrate.js"]
 
   api:
     build: .
@@ -51,7 +51,7 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    command: ["node", "src/api/server.js"]
+    command: ["node", "dist/src/api/server.js"]
 
   worker:
     build: .
@@ -67,7 +67,7 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    command: ["node", "src/worker/worker.js"]
+    command: ["node", "dist/src/worker/worker.js"]
 
 volumes:
   pgdata:
