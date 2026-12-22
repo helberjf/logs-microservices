@@ -4,17 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev:api": "node --watch src/api/server.js",
-    "dev:worker": "node --watch src/worker/worker.js",
-    "start:api": "node src/api/server.js",
-    "start:worker": "node src/worker/worker.js",
+    "dev:api": "tsx watch src/api/server.ts",
+    "dev:worker": "tsx watch src/worker/worker.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start:api": "node dist/src/api/server.js",
+    "start:worker": "node dist/src/worker/worker.js",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier -w .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "migrate": "node scripts/migrate.js",
-    "retention": "node scripts/retention.js",
-    "test:e2e": "node scripts/e2e-smoke.js"
+    "migrate": "tsx scripts/migrate.ts",
+    "retention": "tsx scripts/retention.ts",
+    "test:e2e": "tsx scripts/e2e-smoke.ts"
   },
   "dependencies": {
     "bullmq": "^5.19.0",
@@ -29,11 +31,20 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
     "@types/node": "^22.13.5",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^6.0.3",
     "eslint": "^9.19.0",
     "eslint-config-prettier": "^10.0.1",
+    "globals": "^16.5.0",
     "prettier": "^3.4.2",
     "supertest": "^7.2.2",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^2.1.9"
   }
 }
