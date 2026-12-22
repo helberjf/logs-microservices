@@ -1,4 +1,8 @@
-import express from "express";
+import express, {
+  type NextFunction,
+  type Request,
+  type Response,
+} from "express";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cors from "cors";
@@ -7,15 +11,12 @@ import { config } from "../lib/config.js";
 import { pool } from "../lib/db.js";
 import { closeIngestQueue, getIngestQueue } from "../lib/queue.js";
 import { redis } from "../lib/redis.js";
-import {
-  observeApiRequest,
-  renderPrometheusMetrics,
-} from "../lib/metrics.js";
+import { observeApiRequest, renderPrometheusMetrics } from "../lib/metrics.js";
 import { healthRouter } from "./routes/health.js";
 import { logsRouter } from "./routes/logs.js";
 import { statsRouter } from "./routes/stats.js";
 
-export function buildServer() {
+export function buildServer(): express.Express {
   const app = express();
 
   app.use(helmet());
@@ -45,7 +46,7 @@ export function buildServer() {
   app.use("/v1/logs", logsRouter);
   app.use("/v1/stats", statsRouter);
 
-  app.use((err, _req, res, _next) => {
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     logger.error({ err }, "unhandled API error");
     if (res.headersSent) return;
     res.status(500).json({ error: "internal_error" });
@@ -54,17 +55,17 @@ export function buildServer() {
   return app;
 }
 
-export async function closeServerResources() {
+export async function closeServerResources(): Promise<void> {
   await closeIngestQueue();
 }
 
-async function main() {
+function main(): void {
   const app = buildServer();
   const server = app.listen(config.port, "0.0.0.0", () => {
     logger.info({ port: config.port }, "API started");
   });
 
-  async function shutdown(signal) {
+  function shutdown(signal: NodeJS.Signals): void {
     logger.info({ signal }, "API shutting down...");
     server.close(async () => {
       await closeServerResources();
@@ -75,17 +76,19 @@ async function main() {
   }
 
   process.on("SIGINT", () => {
-    void shutdown("SIGINT");
+    shutdown("SIGINT");
   });
 
   process.on("SIGTERM", () => {
-    void shutdown("SIGTERM");
+    shutdown("SIGTERM");
   });
 }
 
 if (process.env.VITEST !== "true") {
-  main().catch((err) => {
+  try {
+    main();
+  } catch (err) {
     logger.error(err);
     process.exit(1);
-  });
+  }
 }

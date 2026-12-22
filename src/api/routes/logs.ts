@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
-import { ingestBodySchema, searchQuerySchema } from "../../shared/schemas.js";
+import {
+  ingestBodySchema,
+  searchQuerySchema,
+  type IngestPayload,
+} from "../../shared/schemas.js";
 import { getIngestQueue } from "../../lib/queue.js";
 import { pool } from "../../lib/db.js";
 import { logger } from "../../lib/logger.js";
@@ -11,7 +15,20 @@ import {
 
 export const logsRouter = Router();
 
-function parseAttributeValue(value) {
+type LogRow = {
+  id: string;
+  ts: Date;
+  service: string;
+  env: string;
+  level: string;
+  message: string;
+  trace_id: string | null;
+  span_id: string | null;
+  attrs: Record<string, unknown>;
+  context: Record<string, unknown>;
+};
+
+function parseAttributeValue(value: string): unknown {
   try {
     return JSON.parse(value);
   } catch {
@@ -19,7 +36,12 @@ function parseAttributeValue(value) {
   }
 }
 
-async function registerIngestJob(jobId, dedupeKey) {
+type RegisteredJob = { jobId: string; duplicate: boolean };
+
+async function registerIngestJob(
+  jobId: string,
+  dedupeKey: string | undefined,
+): Promise<RegisteredJob> {
   if (!dedupeKey) {
     await pool.query(
       "INSERT INTO ingest_jobs (job_id, status) VALUES ($1, 'queued') ON CONFLICT (job_id) DO NOTHING",
@@ -28,7 +50,7 @@ async function registerIngestJob(jobId, dedupeKey) {
     return { jobId, duplicate: false };
   }
 
-  const inserted = await pool.query(
+  const inserted = await pool.query<{ job_id: string }>(
     `
     INSERT INTO ingest_jobs (job_id, dedupe_key, status)
     VALUES ($1, $2, 'queued')
@@ -38,19 +60,21 @@ async function registerIngestJob(jobId, dedupeKey) {
     [jobId, dedupeKey],
   );
 
-  if (inserted.rowCount > 0) {
-    return { jobId: inserted.rows[0].job_id, duplicate: false };
+  const insertedRow = inserted.rows[0];
+  if (insertedRow) {
+    return { jobId: insertedRow.job_id, duplicate: false };
   }
 
-  const existing = await pool.query(
+  const existing = await pool.query<{ job_id: string }>(
     "SELECT job_id FROM ingest_jobs WHERE dedupe_key = $1",
     [dedupeKey],
   );
-  if (existing.rowCount === 0) {
+  const existingRow = existing.rows[0];
+  if (!existingRow) {
     throw new Error(`dedupeKey conflict without existing job: ${dedupeKey}`);
   }
 
-  return { jobId: existing.rows[0].job_id, duplicate: true };
+  return { jobId: existingRow.job_id, duplicate: true };
 }
 
 logsRouter.post("/", async (req, res) => {
@@ -67,7 +91,7 @@ logsRouter.post("/", async (req, res) => {
     const ops = items.map(async (l) => {
       const jobId = randomUUID();
       const ts = new Date(l.ts).toISOString();
-      const payload = {
+      const payload: IngestPayload = {
         ts,
         service: l.service,
         env: l.env ?? "prod",
@@ -105,13 +129,11 @@ logsRouter.post("/", async (req, res) => {
     const duplicates = results.filter((result) => result.duplicate).length;
     incrementIngestAccepted(jobIds.length - duplicates);
 
-    return res
-      .status(202)
-      .json({
-        accepted: jobIds.length,
-        jobIds,
-        ...(duplicates ? { duplicates } : {}),
-      });
+    return res.status(202).json({
+      accepted: jobIds.length,
+      jobIds,
+      ...(duplicates ? { duplicates } : {}),
+    });
   } catch (err) {
     incrementIngestFailed();
     logger.error({ err }, "failed to enqueue ingest job(s)");
@@ -142,8 +164,8 @@ logsRouter.get("/", async (req, res, next) => {
   }
   const q = parsed.data;
 
-  const where = [];
-  const params = [];
+  const where: string[] = [];
+  const params: (string | number)[] = [];
 
   if (q.service) {
     params.push(q.service);
@@ -209,14 +231,9 @@ logsRouter.get("/", async (req, res, next) => {
     `;
 
   try {
-    const r = await pool.query(sql, params);
-    const nextCursor =
-      r.rows.length > 0
-        ? {
-            cursorTs: r.rows[r.rows.length - 1].ts,
-            cursorId: r.rows[r.rows.length - 1].id,
-          }
-        : null;
+    const r = await pool.query<LogRow>(sql, params);
+    const last = r.rows.at(-1);
+    const nextCursor = last ? { cursorTs: last.ts, cursorId: last.id } : null;
 
     return res.json({ items: r.rows, nextCursor });
   } catch (err) {
