@@ -35,7 +35,7 @@ describe("retention", () => {
 
     expect(result).toEqual({ deleted: 0, batches: 1 });
     expect(pool.query).toHaveBeenCalledOnce();
-    expect(pool.query.mock.calls[0][0]).toContain("DELETE FROM logs");
-    expect(pool.query.mock.calls[0][1]).toEqual([30, 250]);
+    expect(pool.query.mock.calls[0]![0]).toContain("DELETE FROM logs");
+    expect(pool.query.mock.calls[0]![1]).toEqual([30, 250]);
   });
 });

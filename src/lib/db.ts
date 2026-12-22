@@ -6,7 +6,7 @@ export const pool = new Pool({
   max: 10,
 });
 
-export async function dbHealthcheck() {
-  const r = await pool.query("SELECT 1 as ok");
+export async function dbHealthcheck(): Promise<boolean> {
+  const r = await pool.query<{ ok: number }>("SELECT 1 as ok");
   return r.rows[0]?.ok === 1;
 }
