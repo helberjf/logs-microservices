@@ -27,21 +27,23 @@ describe("search filters", () => {
 
     expect(res.status).toBe(200);
     expect(mocks.query).toHaveBeenCalledOnce();
-    expect(mocks.query.mock.calls[0][0]).toContain("trace_id = $1");
-    expect(mocks.query.mock.calls[0][0]).toContain("span_id = $2");
-    expect(mocks.query.mock.calls[0][1]).toEqual(["trace-123", "span-456", 50]);
+    expect(mocks.query.mock.calls[0]![0]).toContain("trace_id = $1");
+    expect(mocks.query.mock.calls[0]![0]).toContain("span_id = $2");
+    expect(mocks.query.mock.calls[0]![1]).toEqual([
+      "trace-123",
+      "span-456",
+      50,
+    ]);
   });
 
   it("filters by JSON attribute key and value", async () => {
     const app = buildServer();
 
-    const res = await request(app).get(
-      "/v1/logs?attrKey=orderId&attrValue=A1",
-    );
+    const res = await request(app).get("/v1/logs?attrKey=orderId&attrValue=A1");
 
     expect(res.status).toBe(200);
-    expect(mocks.query.mock.calls[0][0]).toContain("attrs @> $1::jsonb");
-    expect(mocks.query.mock.calls[0][1]).toEqual([
+    expect(mocks.query.mock.calls[0]![0]).toContain("attrs @> $1::jsonb");
+    expect(mocks.query.mock.calls[0]![1]).toEqual([
       JSON.stringify({ orderId: "A1" }),
       50,
     ]);

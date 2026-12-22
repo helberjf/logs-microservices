@@ -69,8 +69,8 @@ describe("ingest idempotency", () => {
     });
 
     expect(res.status).toBe(202);
-    expect(mocks.query.mock.calls[0][0]).toContain("dedupe_key");
-    expect(mocks.query.mock.calls[0][1][1]).toBe("billing-api:A1:approved");
+    expect(mocks.query.mock.calls[0]![0]).toContain("dedupe_key");
+    expect(mocks.query.mock.calls[0]![1][1]).toBe("billing-api:A1:approved");
     expect(mocks.add).toHaveBeenCalledOnce();
   });
 });
