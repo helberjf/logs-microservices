@@ -1,7 +1,11 @@
 import "dotenv/config";
+import type { Pool } from "pg";
 import { pool as defaultPool } from "../src/lib/db.js";
 
-export function readRetentionConfig(env = process.env) {
+export function readRetentionConfig(env: NodeJS.ProcessEnv = process.env): {
+  days: number;
+  batchSize: number;
+} {
   const days = Number(env.RETENTION_DAYS ?? 30);
   const batchSize = Number(env.RETENTION_BATCH_SIZE ?? 1000);
 
@@ -15,17 +19,23 @@ export function readRetentionConfig(env = process.env) {
   return { days, batchSize };
 }
 
+type RetentionOptions = {
+  pool?: Pick<Pool, "query">;
+  env?: NodeJS.ProcessEnv;
+  logger?: { info?: (data: object, message: string) => void };
+};
+
 export async function runRetention({
   pool = defaultPool,
   env = process.env,
   logger = console,
-} = {}) {
+}: RetentionOptions = {}): Promise<{ deleted: number; batches: number }> {
   const { days, batchSize } = readRetentionConfig(env);
   let deleted = 0;
   let batches = 0;
 
   while (true) {
-    const result = await pool.query(
+    const result = await pool.query<{ deleted_count: number }>(
       `
       WITH deleted AS (
         DELETE FROM logs
