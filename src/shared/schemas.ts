@@ -18,9 +18,9 @@ export const ingestLogSchema = z.object({
   traceId: z.string().max(128).optional(),
   spanId: z.string().max(128).optional(),
   dedupeKey: z.string().min(1).max(180).optional(),
-  attrs: z.record(z.string(), z.any()).optional(),
-  context: z.record(z.string(), z.any()).optional(),
-  raw: z.any().optional(),
+  attrs: z.record(z.string(), z.unknown()).optional(),
+  context: z.record(z.string(), z.unknown()).optional(),
+  raw: z.unknown().optional(),
 });
 
 export const ingestBodySchema = z.union([
@@ -60,3 +60,15 @@ export const statsQuerySchema = z.object({
   to: z.string().datetime({ offset: true }).optional(),
   bucketMinutes: z.coerce.number().int().min(1).max(1440).default(60),
 });
+
+export type IngestLog = z.infer<typeof ingestLogSchema>;
+export type SearchQuery = z.infer<typeof searchQuerySchema>;
+export type StatsQuery = z.infer<typeof statsQuerySchema>;
+
+/** The job payload the API enqueues and the worker validates again. */
+export type IngestPayload = Omit<IngestLog, "env" | "attrs" | "context"> & {
+  env: string;
+  attrs: Record<string, unknown>;
+  context: Record<string, unknown>;
+  raw: unknown;
+};

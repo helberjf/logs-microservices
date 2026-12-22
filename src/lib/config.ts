@@ -9,7 +9,9 @@ export const config = {
   queueName: process.env.QUEUE_NAME ?? "logs-ingest",
 };
 
-export function must(key) {
+export type Config = typeof config;
+
+export function must<K extends keyof Config>(key: K): Config[K] {
   const v = config[key];
   if (typeof v === "string" && v.trim() === "") {
     throw new Error(`Missing configuration: ${key}`);
