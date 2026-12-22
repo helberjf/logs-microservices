@@ -1,11 +1,12 @@
 import { Queue } from "bullmq";
 import { redis } from "./redis.js";
 import { config } from "./config.js";
+import type { IngestPayload } from "../shared/schemas.js";
 
-let ingestQueue;
+let ingestQueue: Queue<IngestPayload> | undefined;
 
-export function getIngestQueue() {
-  ingestQueue ??= new Queue(config.queueName, {
+export function getIngestQueue(): Queue<IngestPayload> {
+  ingestQueue ??= new Queue<IngestPayload>(config.queueName, {
     connection: redis,
     defaultJobOptions: {
       attempts: 5,
@@ -18,7 +19,7 @@ export function getIngestQueue() {
   return ingestQueue;
 }
 
-export async function closeIngestQueue() {
+export async function closeIngestQueue(): Promise<void> {
   if (!ingestQueue) return;
   await ingestQueue.close();
   ingestQueue = undefined;
