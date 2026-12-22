@@ -19,7 +19,7 @@ statsRouter.get("/", async (req, res, next) => {
   const bucketSeconds = q.bucketMinutes * 60;
 
   const where = ["ts >= $1", "ts <= $2"];
-  const params = [from, to];
+  const params: (string | number)[] = [from, to];
 
   if (q.service) {
     params.push(q.service);
